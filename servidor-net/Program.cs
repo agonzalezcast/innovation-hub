@@ -9,13 +9,17 @@ var builder = WebApplication.CreateBuilder(args);
 var connectionString = builder.Configuration.GetConnectionString("InnovationHub")
     ?? throw new InvalidOperationException("Configure ConnectionStrings:InnovationHub con User Secrets.");
 var clientOrigin = builder.Configuration["ClientOrigin"] ?? "http://localhost:5173";
+
 builder.Services.AddDbContext<InnovationHubContext>(options => options.UseSqlServer(connectionString));
 builder.Services.AddScoped<SkillsService>();
 builder.Services.AddScoped<AuthService>();
 builder.Services.AddScoped<InitiativesService>();
+builder.Services.AddScoped<RequestsService>();
 builder.Services.AddControllers().ConfigureApiBehaviorOptions(options => options.InvalidModelStateResponseFactory = _ => new BadRequestObjectResult(new { error = new { code = "VALIDATION_ERROR", message = "Los datos enviados no son válidos" } }));
 builder.Services.AddCors(options => options.AddDefaultPolicy(policy => policy.WithOrigins(clientOrigin)
     .WithMethods("GET", "POST", "PUT", "PATCH", "DELETE").WithHeaders("Content-Type", "Authorization")));
+
+
 var app = builder.Build();
 app.UseExceptionHandler(handler => handler.Run(async context =>
 {

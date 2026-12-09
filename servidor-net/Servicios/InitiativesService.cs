@@ -25,6 +25,16 @@ public class InitiativesService(InnovationHubContext db)
     }
     IQueryable<Initiative> WithDetails() => db.Initiatives.AsSplitQuery().Include(i => i.Skills).Include(i => i.Owner).Include(i => i.InitiativeMembers).ThenInclude(m => m.User).Include(i => i.InitiativeTags);
     static void Pagination(int page,int size) { if (page < 1 || size < 1 || size > 100 || (long)(page-1)*size > int.MaxValue) throw Error(400,"VALIDATION_ERROR","Paginación inválida"); }
+    /// <summary>Lista las iniciativas visibles o las propias, con filtros y paginación.</summary>
+    /// <param name="user">Usuario autenticado, o null para un visitante.</param>
+    /// <param name="type">Tipo de iniciativa que se desea filtrar.</param>
+    /// <param name="category">Categoría que se desea filtrar.</param>
+    /// <param name="skill">Identificador de la competencia requerida.</param>
+    /// <param name="q">Texto de búsqueda en título, resumen o etiquetas.</param>
+    /// <param name="page">Número de página, desde uno.</param>
+    /// <param name="size">Cantidad máxima de resultados por página.</param>
+    /// <param name="mine">Indica si se consultan las iniciativas del propietario.</param>
+    /// <returns>Una página de iniciativas y su total.</returns>
     public async Task<PagedResponse<object>> ListAsync(User? user, string? type, string? category, string? skill, string? q, int page, int size, bool mine)
     {
         Pagination(page,size);
@@ -43,6 +53,10 @@ public class InitiativesService(InnovationHubContext db)
         var rows = await WithDetails().AsNoTracking().Where(i => ids.Contains(i.Id)).OrderByDescending(i => i.CreatedAt).ThenByDescending(i => i.Id).ToListAsync();
         return new(rows.Select(i => Represent(i,user,!mine)).ToArray(),page,size,total,(int)Math.Ceiling((double)total/size));
     }
+    /// <summary>Consulta una iniciativa aplicando sus reglas de visibilidad.</summary>
+    /// <param name="id">Identificador de la iniciativa.</param>
+    /// <param name="user">Usuario autenticado, o null para un visitante.</param>
+    /// <returns>El detalle o la vista restringida de la iniciativa.</returns>
     public async Task<object> GetAsync(string id, User? user)
     {
         var n=ParseId(id);
@@ -68,6 +82,10 @@ public class InitiativesService(InnovationHubContext db)
         i.Title=d.Title!.Trim(); i.TitleKey=i.Title.ToLowerInvariant(); i.Type=d.Type!; i.Summary=d.Summary!.Trim(); i.Description=d.Description!.Trim(); i.Problem=string.IsNullOrWhiteSpace(d.Problem)?null:d.Problem.Trim(); i.Beneficiaries=string.IsNullOrWhiteSpace(d.Beneficiaries)?null:d.Beneficiaries.Trim(); i.Category=d.Category!; i.Capacity=d.Capacity; i.Visibility=d.Visibility!; i.UpdatedAt=DateTime.UtcNow;
         i.Skills.Clear(); foreach(var s in skills) i.Skills.Add(s);
     }
+    /// <summary>Valida y crea una iniciativa con su propietario como primer integrante.</summary>
+    /// <param name="d">Datos de la iniciativa y sus competencias.</param>
+    /// <param name="user">Usuario que será propietario.</param>
+    /// <returns>El detalle de la iniciativa creada.</returns>
     public async Task<object> CreateAsync(InitiativeInput d, User user)
     {
         await using var tx=await db.Database.BeginTransactionAsync(IsolationLevel.Serializable);
@@ -78,6 +96,11 @@ public class InitiativesService(InnovationHubContext db)
         foreach(var (tag,pos) in (d.Tags ?? []).Select((v,p)=>(v,p))) i.InitiativeTags.Add(new InitiativeTag { Position=pos, Value=tag.Trim() });
         db.Initiatives.Add(i); await db.SaveChangesAsync(); await tx.CommitAsync(); return Represent(i,user);
     }
+    /// <summary>Actualiza una iniciativa editable del propietario.</summary>
+    /// <param name="id">Identificador de la iniciativa.</param>
+    /// <param name="d">Datos editables de la iniciativa.</param>
+    /// <param name="user">Usuario que solicita el cambio.</param>
+    /// <returns>El detalle de la iniciativa actualizada.</returns>
     public async Task<object> UpdateAsync(string id, InitiativeInput d, User user)
     {
         var n=ParseId(id); await using var tx=await db.Database.BeginTransactionAsync(IsolationLevel.Serializable);
@@ -90,6 +113,9 @@ public class InitiativesService(InnovationHubContext db)
         i.InitiativeTags.Clear(); foreach(var (tag,pos) in (d.Tags ?? []).Select((v,p)=>(v,p))) i.InitiativeTags.Add(new InitiativeTag { InitiativeId=n, Position=pos, Value=tag.Trim() });
         await db.SaveChangesAsync(); await tx.CommitAsync(); return Represent(i,user);
     }
+    /// <summary>Elimina una iniciativa sin dependencias o la archiva si tiene información relacionada.</summary>
+    /// <param name="id">Identificador de la iniciativa.</param>
+    /// <param name="user">Usuario que debe ser propietario.</param>
     public async Task DeleteAsync(string id, User user)
     {
         var n=ParseId(id); await using var tx=await db.Database.BeginTransactionAsync(IsolationLevel.Serializable);
