@@ -1,0 +1,90 @@
+@baseUrl = http://localhost:5005/api
+@email = alex.prueba@example.com
+@password = Prueba123!
+
+### 1. Iniciar sesión
+# @name login
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+    "email": "{{email}}",
+    "password": "{{password}}"
+}
+
+### 2. Consultar catálogo público
+GET {{baseUrl}}/initiatives
+
+### 3. Crear iniciativa
+# @name crearIniciativa
+POST {{baseUrl}}/initiatives
+Content-Type: application/json
+Authorization: Bearer {{login.response.body.$.token}}
+
+{
+    "title": "Plataforma de tutorías universitarias",
+    "type": "Idea",
+    "summary": "Plataforma para conectar estudiantes con tutores universitarios.",
+    "description": "Desarrollo de una aplicación web que permita organizar tutorías entre estudiantes de diferentes carreras universitarias.",
+    "problem": "Dificultad para encontrar apoyo académico entre estudiantes.",
+    "beneficiaries": "Estudiantes universitarios de diferentes carreras.",
+    "category": "Educación",
+    "skillIds": ["1", "4"],
+    "capacity": 5,
+    "visibility": "Pública",
+    "tags": ["educación", "tutorías"]
+}
+
+### 4. Consultar iniciativa creada
+GET {{baseUrl}}/initiatives/{{crearIniciativa.response.body.$.id}}
+
+### 5. Consultar iniciativas propias
+GET {{baseUrl}}/initiatives/mine
+Authorization: Bearer {{login.response.body.$.token}}
+
+### 6. Filtrar por tipo
+GET {{baseUrl}}/initiatives?type=Idea
+
+### 7. Filtrar por categoría
+GET {{baseUrl}}/initiatives?category=Educaci%C3%B3n
+
+### 8. Filtrar por competencia
+GET {{baseUrl}}/initiatives?skill=1
+
+### 9. Buscar por texto
+GET {{baseUrl}}/initiatives?q=tutor
+
+### 10. Probar paginación
+GET {{baseUrl}}/initiatives?page=1&size=2
+
+### 11. Actualizar iniciativa
+PUT {{baseUrl}}/initiatives/{{crearIniciativa.response.body.$.id}}
+Content-Type: application/json
+Authorization: Bearer {{login.response.body.$.token}}
+
+{
+    "title": "Plataforma de tutorías universitarias",
+    "type": "Idea",
+    "summary": "Plataforma para conectar estudiantes con tutores universitarios.",
+    "description": "Aplicación web para organizar tutorías, programar sesiones y facilitar la colaboración entre estudiantes universitarios.",
+    "problem": "Dificultad para encontrar apoyo académico entre estudiantes.",
+    "beneficiaries": "Estudiantes universitarios de diferentes carreras.",
+    "category": "Educación",
+    "skillIds": ["1", "2", "4"],
+    "capacity": 8,
+    "visibility": "Pública",
+    "tags": ["educación", "tutorías", "colaboración"]
+}
+
+### 12. Verificar cambios
+GET {{baseUrl}}/initiatives/{{crearIniciativa.response.body.$.id}}
+
+### 13. Eliminar iniciativa sin autenticación
+DELETE {{baseUrl}}/initiatives/{{crearIniciativa.response.body.$.id}}
+
+### 14. Eliminar iniciativa como propietario
+DELETE {{baseUrl}}/initiatives/{{crearIniciativa.response.body.$.id}}
+Authorization: Bearer {{login.response.body.$.token}}
+
+### 15. Consultar iniciativa eliminada
+GET {{baseUrl}}/initiatives/{{crearIniciativa.response.body.$.id}}
