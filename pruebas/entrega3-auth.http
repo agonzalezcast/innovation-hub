@@ -1,0 +1,69 @@
+@baseUrl = http://localhost:5005/api
+@email = alex.prueba@example.com
+@password = Prueba123!
+
+### 1. Registrar usuario
+POST {{baseUrl}}/auth/register
+Content-Type: application/json
+
+{
+    "firstName": "Alexander",
+    "lastName": "González",
+    "secondLastName": "Castro",
+    "email": "{{email}}",
+    "password": "{{password}}",
+    "passwordConfirmation": "{{password}}",
+    "memberType": "Estudiante",
+    "career": "Ingeniería en Desarrollo de Software",
+    "acceptTerms": true
+}
+
+### 2. Registrar correo duplicado
+POST {{baseUrl}}/auth/register
+Content-Type: application/json
+
+{
+    "firstName": "Alexander",
+    "lastName": "González",
+    "secondLastName": "Castro",
+    "email": "{{email}}",
+    "password": "{{password}}",
+    "passwordConfirmation": "{{password}}",
+    "memberType": "Estudiante",
+    "career": "Ingeniería en Desarrollo de Software",
+    "acceptTerms": true
+}
+
+### 3. Iniciar sesión
+# @name login
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+    "email": "{{email}}",
+    "password": "{{password}}"
+}
+
+### 4. Iniciar sesión con contraseña incorrecta
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+    "email": "{{email}}",
+    "password": "Incorrecta123!"
+}
+
+### 5. Consultar usuario autenticado
+GET {{baseUrl}}/auth/me
+Authorization: Bearer {{login.response.body.$.token}}
+
+### 6. Consultar usuario sin token
+GET {{baseUrl}}/auth/me
+
+### 7. Cerrar sesión
+POST {{baseUrl}}/auth/logout
+Authorization: Bearer {{login.response.body.$.token}}
+
+### 8. Consultar usuario con sesión cerrada
+GET {{baseUrl}}/auth/me
+Authorization: Bearer {{login.response.body.$.token}}
