@@ -1,0 +1,196 @@
+@baseUrl = http://localhost:5005/api
+@ownerEmail = alex.prueba@example.com
+@requesterEmail = maria.prueba@example.com
+@password = Prueba123!
+
+### 1. Iniciar sesión como propietario
+# @name loginOwner
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+    "email": "{{ownerEmail}}",
+    "password": "{{password}}"
+}
+
+### 2. Registrar usuario solicitante
+POST {{baseUrl}}/auth/register
+Content-Type: application/json
+
+{
+    "firstName": "María",
+    "lastName": "Rodríguez",
+    "secondLastName": "Mora",
+    "email": "{{requesterEmail}}",
+    "password": "{{password}}",
+    "passwordConfirmation": "{{password}}",
+    "memberType": "Estudiante",
+    "career": "Ingeniería en Desarrollo de Software",
+    "acceptTerms": true
+}
+
+### 3. Iniciar sesión como solicitante
+# @name loginRequester
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+    "email": "{{requesterEmail}}",
+    "password": "{{password}}"
+}
+
+### 4. Crear iniciativa como propietario
+# @name crearIniciativa
+POST {{baseUrl}}/initiatives
+Content-Type: application/json
+Authorization: Bearer {{loginOwner.response.body.$.token}}
+
+{
+    "title": "Sistema de gestión de reciclaje universitario",
+    "type": "Reto",
+    "summary": "Sistema para promover y gestionar el reciclaje universitario.",
+    "description": "Desarrollar una aplicación web que permita registrar materiales reciclables y organizar campañas de reciclaje dentro de la universidad.",
+    "problem": "Falta de herramientas para gestionar el reciclaje universitario.",
+    "beneficiaries": "Estudiantes y personal de la universidad.",
+    "category": "Sostenibilidad",
+    "skillIds": ["1", "2", "5"],
+    "capacity": 5,
+    "visibility": "Pública",
+    "tags": ["reciclaje", "sostenibilidad"]
+}
+
+
+### 5. Crear solicitud de participación
+# @name crearSolicitud
+POST {{baseUrl}}/requests
+Content-Type: application/json
+Authorization: Bearer {{loginRequester.response.body.$.token}}
+
+{
+    "initiativeId": "{{crearIniciativa.response.body.$.id}}",
+    "mainSkillId": "1",
+    "message": "Me interesa participar en el desarrollo de la aplicación y contribuir con mis conocimientos de programación web.",
+    "role": "Desarrolladora",
+    "availability": "10 horas semanales"
+}
+
+### 6. Consultar solicitud creada
+GET {{baseUrl}}/requests/{{crearSolicitud.response.body.$.id}}
+Authorization: Bearer {{loginRequester.response.body.$.token}}
+
+### 7. Consultar solicitudes enviadas
+GET {{baseUrl}}/requests/mine
+Authorization: Bearer {{loginRequester.response.body.$.token}}
+
+### 8. Consultar solicitudes recibidas
+GET {{baseUrl}}/initiatives/{{crearIniciativa.response.body.$.id}}/requests
+Authorization: Bearer {{loginOwner.response.body.$.token}}
+
+### 9. Filtrar solicitudes pendientes
+GET {{baseUrl}}/requests/mine?status=Pendiente
+Authorization: Bearer {{loginRequester.response.body.$.token}}
+
+### 10. Actualizar solicitud
+PUT {{baseUrl}}/requests/{{crearSolicitud.response.body.$.id}}
+Content-Type: application/json
+Authorization: Bearer {{loginRequester.response.body.$.token}}
+
+{
+    "mainSkillId": "2",
+    "message": "Me interesa contribuir tanto en el diseño de interfaces como en el desarrollo de la aplicación web.",
+    "role": "Diseñadora",
+    "availability": "15 horas semanales"
+}
+
+### 11. Verificar cambios
+GET {{baseUrl}}/requests/{{crearSolicitud.response.body.$.id}}
+Authorization: Bearer {{loginRequester.response.body.$.token}}
+
+### 12. Consultar solicitudes sin autenticación
+GET {{baseUrl}}/requests/mine
+
+### 13. Intentar crear una solicitud duplicada
+POST {{baseUrl}}/requests
+Content-Type: application/json
+Authorization: Bearer {{loginRequester.response.body.$.token}}
+
+{
+    "initiativeId": "{{crearIniciativa.response.body.$.id}}",
+    "mainSkillId": "1",
+    "message": "Me interesa participar nuevamente en el desarrollo de esta aplicación.",
+    "role": "Desarrolladora",
+    "availability": "10 horas semanales"
+}
+
+### 14. Intentar consultar solicitudes recibidas sin ser propietario
+GET {{baseUrl}}/initiatives/{{crearIniciativa.response.body.$.id}}/requests
+Authorization: Bearer {{loginRequester.response.body.$.token}}
+
+### 15. Intentar aceptar la propia solicitud
+PATCH {{baseUrl}}/requests/{{crearSolicitud.response.body.$.id}}/accept
+Authorization: Bearer {{loginRequester.response.body.$.token}}
+
+### 16. Cancelar solicitud como solicitante
+PATCH {{baseUrl}}/requests/{{crearSolicitud.response.body.$.id}}/cancel
+Authorization: Bearer {{loginRequester.response.body.$.token}}
+
+### 17. Intentar aceptar una solicitud cancelada
+PATCH {{baseUrl}}/requests/{{crearSolicitud.response.body.$.id}}/accept
+Authorization: Bearer {{loginOwner.response.body.$.token}}
+
+### 18. Crear segunda solicitud
+# @name segundaSolicitud
+POST {{baseUrl}}/requests
+Content-Type: application/json
+Authorization: Bearer {{loginRequester.response.body.$.token}}
+
+{
+    "initiativeId": "{{crearIniciativa.response.body.$.id}}",
+    "mainSkillId": "2",
+    "message": "Me gustaría participar en el diseño de interfaces para el sistema de reciclaje universitario.",
+    "role": "Diseñadora",
+    "availability": "15 horas semanales"
+}
+
+### 19. Rechazar solicitud como propietario
+PATCH {{baseUrl}}/requests/{{segundaSolicitud.response.body.$.id}}/reject
+Authorization: Bearer {{loginOwner.response.body.$.token}}
+
+### 20. Consultar solicitudes rechazadas
+GET {{baseUrl}}/requests/mine?status=Rechazada
+Authorization: Bearer {{loginRequester.response.body.$.token}}
+
+### 21. Crear tercera solicitud
+# @name terceraSolicitud
+POST {{baseUrl}}/requests
+Content-Type: application/json
+Authorization: Bearer {{loginRequester.response.body.$.token}}
+
+{
+    "initiativeId": "{{crearIniciativa.response.body.$.id}}",
+    "mainSkillId": "1",
+    "message": "Deseo contribuir al desarrollo de las funcionalidades del sistema de gestión de reciclaje.",
+    "role": "Desarrolladora",
+    "availability": "20 horas semanales"
+}
+
+### 22. Aceptar solicitud como propietario
+PATCH {{baseUrl}}/requests/{{terceraSolicitud.response.body.$.id}}/accept
+Authorization: Bearer {{loginOwner.response.body.$.token}}
+
+### 23. Verificar integrantes de la iniciativa
+GET {{baseUrl}}/initiatives/{{crearIniciativa.response.body.$.id}}
+Authorization: Bearer {{loginOwner.response.body.$.token}}
+
+### 24. Intentar solicitar participación siendo integrante
+POST {{baseUrl}}/requests
+Content-Type: application/json
+Authorization: Bearer {{loginRequester.response.body.$.token}}
+
+{
+    "initiativeId": "{{crearIniciativa.response.body.$.id}}",
+    "mainSkillId": "1",
+    "message": "Me gustaría enviar otra solicitud para participar en esta iniciativa universitaria.",
+    "role": "Desarrolladora",
+    "availability": "20 horas semanales"
+}

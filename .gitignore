@@ -22,3 +22,9 @@ servidor/dev.env
 # entorno local de datos de prueba
 servidor/datos-prueba/.venv/
 servidor/datos-prueba/__pycache__/
+
+servidor/dns-setup.cjs
+
+# .NET
+bin/
+obj/
