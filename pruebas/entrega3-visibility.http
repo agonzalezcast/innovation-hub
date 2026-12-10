@@ -1,0 +1,176 @@
+@baseUrl = http://localhost:5005/api
+@initiativeId = 5
+@password = Prueba123!
+
+### 1. Iniciar sesión como propietario
+# @name loginOwner
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+    "email": "alex.prueba@example.com",
+    "password": "{{password}}"
+}
+
+### 2. Iniciar sesión como integrante
+# @name loginMember
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+    "email": "maria.prueba@example.com",
+    "password": "{{password}}"
+}
+
+### 3. Registrar usuario externo
+POST {{baseUrl}}/auth/register
+Content-Type: application/json
+
+{
+    "firstName": "Carlos",
+    "lastName": "Vargas",
+    "secondLastName": "Solano",
+    "email": "carlos.prueba@example.com",
+    "password": "{{password}}",
+    "passwordConfirmation": "{{password}}",
+    "memberType": "Estudiante",
+    "career": "Ingeniería en Desarrollo de Software",
+    "acceptTerms": true
+}
+
+### 4. Iniciar sesión como usuario externo
+# @name loginExternal
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+    "email": "carlos.prueba@example.com",
+    "password": "{{password}}"
+}
+
+### 5. Consultar iniciativa pública sin autenticación
+GET {{baseUrl}}/initiatives/{{initiativeId}}
+
+### 6. Cambiar visibilidad a Institucional
+PUT {{baseUrl}}/initiatives/{{initiativeId}}
+Content-Type: application/json
+Authorization: Bearer {{loginOwner.response.body.$.token}}
+
+{
+    "title": "Sistema de gestión de reciclaje universitario",
+    "type": "Reto",
+    "summary": "Sistema para promover y gestionar el reciclaje universitario.",
+    "description": "Desarrollar una aplicación web que permita registrar materiales reciclables y organizar campañas de reciclaje dentro de la universidad.",
+    "problem": "Falta de herramientas para gestionar el reciclaje universitario.",
+    "beneficiaries": "Estudiantes y personal de la universidad.",
+    "category": "Sostenibilidad",
+    "skillIds": ["1", "2", "5"],
+    "capacity": 5,
+    "visibility": "Institucional",
+    "tags": ["reciclaje", "sostenibilidad"]
+}
+
+### 7. Consultar iniciativa institucional sin autenticación
+GET {{baseUrl}}/initiatives/{{initiativeId}}
+
+### 8. Consultar iniciativa institucional como usuario externo
+GET {{baseUrl}}/initiatives/{{initiativeId}}
+Authorization: Bearer {{loginExternal.response.body.$.token}}
+
+### 9. Cambiar visibilidad a Restringida
+PUT {{baseUrl}}/initiatives/{{initiativeId}}
+Content-Type: application/json
+Authorization: Bearer {{loginOwner.response.body.$.token}}
+
+{
+    "title": "Sistema de gestión de reciclaje universitario",
+    "type": "Reto",
+    "summary": "Sistema para promover y gestionar el reciclaje universitario.",
+    "description": "Desarrollar una aplicación web que permita registrar materiales reciclables y organizar campañas de reciclaje dentro de la universidad.",
+    "problem": "Falta de herramientas para gestionar el reciclaje universitario.",
+    "beneficiaries": "Estudiantes y personal de la universidad.",
+    "category": "Sostenibilidad",
+    "skillIds": ["1", "2", "5"],
+    "capacity": 5,
+    "visibility": "Restringida",
+    "tags": ["reciclaje", "sostenibilidad"]
+}
+
+### 10. Consultar iniciativa restringida sin autenticación
+GET {{baseUrl}}/initiatives/{{initiativeId}}
+
+### 11. Consultar iniciativa restringida como usuario externo
+GET {{baseUrl}}/initiatives/{{initiativeId}}
+Authorization: Bearer {{loginExternal.response.body.$.token}}
+
+### 12. Consultar iniciativa restringida como integrante
+GET {{baseUrl}}/initiatives/{{initiativeId}}
+Authorization: Bearer {{loginMember.response.body.$.token}}
+
+### 13. Consultar iniciativa restringida como propietario
+GET {{baseUrl}}/initiatives/{{initiativeId}}
+Authorization: Bearer {{loginOwner.response.body.$.token}}
+
+### 14. Cambiar visibilidad a Privada
+PUT {{baseUrl}}/initiatives/{{initiativeId}}
+Content-Type: application/json
+Authorization: Bearer {{loginOwner.response.body.$.token}}
+
+{
+    "title": "Sistema de gestión de reciclaje universitario",
+    "type": "Reto",
+    "summary": "Sistema para promover y gestionar el reciclaje universitario.",
+    "description": "Desarrollar una aplicación web que permita registrar materiales reciclables y organizar campañas de reciclaje dentro de la universidad.",
+    "problem": "Falta de herramientas para gestionar el reciclaje universitario.",
+    "beneficiaries": "Estudiantes y personal de la universidad.",
+    "category": "Sostenibilidad",
+    "skillIds": ["1", "2", "5"],
+    "capacity": 5,
+    "visibility": "Privada",
+    "tags": ["reciclaje", "sostenibilidad"]
+}
+
+### 15. Consultar iniciativa privada sin autenticación
+GET {{baseUrl}}/initiatives/{{initiativeId}}
+
+### 16. Consultar iniciativa privada como usuario externo
+GET {{baseUrl}}/initiatives/{{initiativeId}}
+Authorization: Bearer {{loginExternal.response.body.$.token}}
+
+### 17. Consultar iniciativa privada como integrante
+GET {{baseUrl}}/initiatives/{{initiativeId}}
+Authorization: Bearer {{loginMember.response.body.$.token}}
+
+### 18. Consultar iniciativa privada como propietario
+GET {{baseUrl}}/initiatives/{{initiativeId}}
+Authorization: Bearer {{loginOwner.response.body.$.token}}
+
+### 19. Verificar que no aparezca en el catálogo externo
+GET {{baseUrl}}/initiatives?q=reciclaje
+Authorization: Bearer {{loginExternal.response.body.$.token}}
+
+### 20. Intentar eliminar iniciativa sin ser propietario
+DELETE {{baseUrl}}/initiatives/{{initiativeId}}
+Authorization: Bearer {{loginMember.response.body.$.token}}
+
+### 21. Restaurar visibilidad Pública
+PUT {{baseUrl}}/initiatives/{{initiativeId}}
+Content-Type: application/json
+Authorization: Bearer {{loginOwner.response.body.$.token}}
+
+{
+    "title": "Sistema de gestión de reciclaje universitario",
+    "type": "Reto",
+    "summary": "Sistema para promover y gestionar el reciclaje universitario.",
+    "description": "Desarrollar una aplicación web que permita registrar materiales reciclables y organizar campañas de reciclaje dentro de la universidad.",
+    "problem": "Falta de herramientas para gestionar el reciclaje universitario.",
+    "beneficiaries": "Estudiantes y personal de la universidad.",
+    "category": "Sostenibilidad",
+    "skillIds": ["1", "2", "5"],
+    "capacity": 5,
+    "visibility": "Pública",
+    "tags": ["reciclaje", "sostenibilidad"]
+}
+
+### 22. Verificar acceso público restaurado
+GET {{baseUrl}}/initiatives/{{initiativeId}}
